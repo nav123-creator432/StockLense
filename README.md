@@ -21,7 +21,7 @@ Deliverables in this repo:
 | 1 | LLM + RAG architecture | LangGraph agentic RAG: query classification → hybrid BM25 + dense retrieval → cross-encoder rerank → confidence gate → generation → LLM grounding check (`app/graph.py`) |
 | 2 | Analyse financial statements, annual reports, quarterly results | Company PDFs indexed per ticker with document-type metadata (`app/ingestion/`); retrieval is filtered to the selected company |
 | 3 | Fundamental and valuation ratios | `app/market/fundamentals.py`: P/E, P/B, EV/EBITDA, dividend yield, ROE, ROCE, EBITDA/operating/net margin, D/E, interest coverage, current ratio, revenue and profit growth, 3Y revenue CAGR, CFO/PAT, plus quarterly YoY/QoQ. **Calculated in Python, not by the LLM.** |
-| 4 | Technical indicators and price trends | `app/market/technicals.py`: 50/200 DMA, crossovers, RSI(14), MACD, Bollinger Bands, 52-week range, returns, volume trend, with plain-English signals |
+| 4 | Technical indicators and price trends | `app/market/technicals.py`: 50/200 DMA, crossovers, RSI(14), MACD, 52-week range, returns, volume trend, with plain-English signals |
 | 5 | Corporate announcements and news | Announcement PDFs (`*_ANN_*.pdf`) are retrievable in chat and the report; `app/market/news.py` pulls headlines (Yahoo Finance + Google News RSS) and produces an LLM digest with sentiment |
 | 6 | Structured research reports with source references | `app/report.py`: snapshot, computed financials, 5 cited narrative sections (business, performance drivers, risks, developments, outlook), news digest |
 | 7 | Natural-language Q&A | Chat answers combine **what changed** (computed numbers, injected as a citable source) with **why** (management commentary from filings) |
@@ -49,8 +49,6 @@ classify_query ──► specific_ref ─► retrieve_direct ─┐   (BM25 + de
                                                      ▼
                          generate (filings + market data, cited)  →  grounding check  →  answer
 ```
-
-Retrieval, reranking, the confidence gate and grounding are described in detail in [`docs/PIPELINE_DETAILS.md`](docs/PIPELINE_DETAILS.md). That's the original PolicyLense write-up this project builds on.
 
 ---
 
@@ -87,18 +85,35 @@ Example: `data/raw_pdfs/TCS/TCS_CONCALL_Q2FY27.pdf`. The loader reads ticker, ty
 
 ## Setup and running
 
+Requires Python 3.11 or newer.
+
 ```bash
 pip install -r requirements.txt
-cp .env.example .env            # then add your GROQ_API_KEY (https://console.groq.com/keys)
+```
 
-python -m app.ingestion.build_vectorstore    # index the PDFs (re-run whenever PDFs change)
-uvicorn backend.api:app --reload             # start API + web UI
+Create a file named `.env` in the project root containing your Groq API key (get one at https://console.groq.com/keys):
+
+```
+GROQ_API_KEY=your_key_here
+```
+
+The search indexes for the included PDFs are already in the repo (`data/chroma_db/`, `data/bm25_index.pkl`), so you can start the app directly:
+
+```bash
+uvicorn backend.api:app --reload
+```
+
+Rebuild the indexes only after adding or changing PDFs:
+
+```bash
+python -m app.ingestion.build_vectorstore
 ```
 
 Open **http://127.0.0.1:8000**, pick a stock, and use the Chat, Dashboard and Report tabs.
 
 - The first dashboard load for a stock fetches from Yahoo Finance (a few seconds) and caches it in `data/market_cache/` for 12 hours. If Yahoo is unreachable, the last cached copy is used.
 - Report generation runs 5 research questions through the full pipeline and takes 1–3 minutes on the Groq free tier. The latest report is saved in `data/reports/`. *Save as PDF* uses the browser's print dialog.
+- The first server start downloads the embedding and reranker models (about 180 MB in total), so it takes a minute or two longer.
 - Interactive API docs: http://127.0.0.1:8000/docs
 
 ### API
@@ -117,13 +132,23 @@ These endpoints are how an app like Arihant Plus would integrate StockLense: the
 
 ---
 
-## Tests
+## Project structure
 
-```bash
-pytest tests/test_market.py -q
+```text
+app/
+  config.py            stocks, models, thresholds - every setting in one place
+  graph.py             LangGraph pipeline wiring
+  state.py, schemas.py shared pipeline state and structured-output models
+  nodes/               pipeline steps: classify, retrieve (direct / HyDE / multi-hop), rerank,
+                       confidence gate, generate, grounding check, format
+  ingestion/           PDF loading with ticker/type metadata, chunking, index building
+  market/              Yahoo Finance fetch + cache, ratios, technical indicators, news
+  report.py            research report generation
+backend/api.py         FastAPI endpoints; also serves the web UI
+ui/web/                Chat, Dashboard and Report tabs (HTML, CSS, JavaScript, Plotly)
+data/raw_pdfs/         company filings, one folder per ticker
+main.py                builds the graph; runs sample questions from the command line
 ```
-
-Offline tests for the ratio and technical-indicator maths, using synthetic statements with hand-checked expected values (ROE on average equity, ROCE, TTM P/E, YoY/QoQ quarter mapping, Indian FY labels, RSI bounds).
 
 ---
 
@@ -134,5 +159,6 @@ LangGraph · LangChain · Groq (`openai/gpt-oss-120b`) · ChromaDB · BM25 · `a
 ## Limitations and next steps
 
 - Yahoo Finance figures can differ slightly from company filings (classification differences). The prompt tells the model that filings take precedence.
-- Peer comparison across the sector, and a scheduled ingestion job for new exchange filings (BSE/NSE announcements API), are natural next steps.
-- RAGAS evaluation (`evals/`) still uses the original policy golden set and should be re-pointed at stock questions.
+- One-time items (e.g. Tata Motors PV's demerger gain in FY26) distort ratios such as ROE and net margin on reported figures. The chatbot can explain them from the filings, but the ratios themselves are not adjusted.
+- Banks and NBFCs need sector-specific metrics (NIM, GNPA, CASA) and are not covered yet.
+- Natural next steps: sector peer comparison, and automatic ingestion of new BSE/NSE filings instead of manual PDF downloads.
