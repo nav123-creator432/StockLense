@@ -59,7 +59,11 @@ def get_news(ticker: str, limit: int = 10) -> list[dict]:
     if ticker in _news_cache:
         return _news_cache[ticker][:limit]
 
-    items = list(get_raw(ticker).get("news") or [])
+    items, seen_titles = [], set()
+    for n in get_raw(ticker).get("news") or []:
+        if n["title"].lower() not in seen_titles:
+            items.append(n)
+            seen_titles.add(n["title"].lower())
     if len(items) < limit:
         seen = {i["title"].lower() for i in items}
         for n in _google_news(ticker, limit):

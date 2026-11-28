@@ -107,7 +107,7 @@ function addAnswer(data) {
     const box = el("div", "msg ai");
     const body = el("div", "answer");
     // the "Sources: [1][2]" line is shown as the expandable list below instead
-    const answer = (data.answer || "No answer was returned.").replace(/^\s*Sources:.*$/gim, "").trim();
+    const answer = (data.answer || "No answer was returned.").replace(/^\s*\**\s*Sources:?\s*\**.*$/gim, "").trim();
     body.innerHTML = window.marked && window.DOMPurify
         ? DOMPurify.sanitize(marked.parse(answer, { breaks: true }))
         : answer;

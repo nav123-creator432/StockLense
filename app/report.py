@@ -113,7 +113,7 @@ def load_latest_report(ticker: str) -> str | None:
 
 def _md_to_html(text: str) -> str:
     """Small, safe markdown subset: paragraphs, bullets, **bold**, [n] citations."""
-    text = re.sub(r"^\s*Sources:.*$", "", text or "", flags=re.MULTILINE).strip()
+    text = re.sub(r"^\s*\**\s*Sources:?\s*\**.*$", "", text or "", flags=re.MULTILINE | re.IGNORECASE).strip()
     out, in_list = [], False
     for line in text.splitlines():
         s = html.escape(line.strip())
