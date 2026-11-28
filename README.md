@@ -117,15 +117,7 @@ These endpoints are how an app like Arihant Plus would integrate StockLense: the
 
 ---
 
-## Tests
 
-```bash
-pytest tests/test_market.py -q
-```
-
-Offline tests for the ratio and technical-indicator maths, using synthetic statements with hand-checked expected values (ROE on average equity, ROCE, TTM P/E, YoY/QoQ quarter mapping, Indian FY labels, RSI bounds).
-
----
 
 ## Tech stack
 
