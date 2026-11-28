@@ -17,11 +17,12 @@ python-dotenv==1.2.2
 rank-bm25==0.2.2
 sentence-transformers==5.7.0
 pypdf==6.15.0
-streamlit==1.61.1
+streamlit>=1.61.1
+fastapi
 ragas==0.4.3
 pytest==9.2.0
-fastapi==0.165.0
 uvicorn==0.52.1
 langchain-text-splitters==1.1.2
-datasets==5.0.1yfinance>=0.2.66
+datasets==5.0.1
+yfinance>=0.2.66
 pandas>=2.2
