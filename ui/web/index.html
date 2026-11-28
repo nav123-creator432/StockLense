@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockLense — AI Stock Research Assistant</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+    <script src="script.js" defer></script>
+</head>
+<body>
+<div class="app">
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="logo-mark">SL</span>
+            <div>
+                <h1>StockLense</h1>
+                <span>AI Stock Research Assistant</span>
+            </div>
+        </div>
+
+        <div class="stock-picker">
+            <label for="tickerSelect">Stock</label>
+            <select id="tickerSelect"></select>
+            <span class="stock-meta" id="stockMeta"></span>
+        </div>
+
+        <nav class="tabs" role="tablist">
+            <button class="tab active" data-tab="chat" role="tab">Chat</button>
+            <button class="tab" data-tab="dashboard" role="tab">Dashboard</button>
+            <button class="tab" data-tab="report" role="tab">Report</button>
+        </nav>
+    </header>
+
+    <!-- ── CHAT ─────────────────────────────────────────── -->
+    <main class="panel active" id="panel-chat">
+        <div class="chat-container">
+            <div class="welcome" id="welcome">
+                <h2>Ask anything about <span class="stock-name"></span></h2>
+                <p>Answers come from the company's annual report, quarterly results, earnings call
+                   transcripts and announcements, plus computed ratios — every claim is cited and fact-checked.</p>
+                <div class="chips" id="chips"></div>
+            </div>
+            <div class="messages" id="messages"></div>
+
+            <form class="composer" id="chatForm">
+                <textarea id="userQuery" rows="1" placeholder="e.g. Why did this company's profit decline?" required></textarea>
+                <button type="submit" id="sendButton">Ask</button>
+            </form>
+            <p class="disclaimer">StockLense provides research and analysis, not investment advice.
+                It can make mistakes — check the cited sources.</p>
+        </div>
+    </main>
+
+    <!-- ── DASHBOARD ────────────────────────────────────── -->
+    <main class="panel" id="panel-dashboard">
+        <div class="dash">
+            <div class="dash-head">
+                <div>
+                    <h2 class="stock-name"></h2>
+                    <p class="muted" id="dashAsOf"></p>
+                </div>
+                <button class="secondary" id="refreshBtn">Refresh market data</button>
+            </div>
+
+            <div class="kpis" id="kpis"></div>
+
+            <div class="grid">
+                <section class="card span-2">
+                    <h3>Price trend with 50 / 200-day moving averages</h3>
+                    <div id="priceChart" class="chart tall"></div>
+                </section>
+                <section class="card">
+                    <h3>Technical signals</h3>
+                    <ul class="signals" id="signals"></ul>
+                    <h3 class="mt">RSI (14)</h3>
+                    <div id="rsiChart" class="chart short"></div>
+                </section>
+
+                <section class="card">
+                    <h3>Quarterly revenue (₹ crore)</h3>
+                    <div id="revChart" class="chart"></div>
+                </section>
+                <section class="card">
+                    <h3>Quarterly net profit (₹ crore)</h3>
+                    <div id="profitChart" class="chart"></div>
+                </section>
+                <section class="card">
+                    <h3>Key ratios <span class="muted" id="ratioFy"></span></h3>
+                    <table class="ratios" id="ratioTable"></table>
+                </section>
+
+                <section class="card span-2">
+                    <h3>Latest news</h3>
+                    <ul class="news" id="newsList"><li class="muted">Loading…</li></ul>
+                </section>
+                <section class="card">
+                    <h3>Documents indexed for Q&amp;A</h3>
+                    <ul class="docs" id="docList"></ul>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- ── REPORT ───────────────────────────────────────── -->
+    <main class="panel" id="panel-report">
+        <div class="report-wrap">
+            <div class="report-bar">
+                <div>
+                    <h2>Research report — <span class="stock-name"></span></h2>
+                    <p class="muted" id="reportStatus">Generates a structured report with ratios, technicals,
+                        cited analysis of the filings and a news digest. Takes 1–3 minutes.</p>
+                </div>
+                <div class="report-actions">
+                    <button id="genReportBtn">Generate report</button>
+                    <button class="secondary" id="printReportBtn" disabled>Save as PDF</button>
+                    <a class="button secondary disabled" id="downloadReportBtn">Download HTML</a>
+                </div>
+            </div>
+            <iframe id="reportFrame" title="Research report"></iframe>
+        </div>
+    </main>
+
+</div>
+</body>
+</html>
