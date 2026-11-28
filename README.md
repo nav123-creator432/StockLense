@@ -132,23 +132,13 @@ These endpoints are how an app like Arihant Plus would integrate StockLense: the
 
 ---
 
-## Project structure
+## Tests
 
-```text
-app/
-  config.py            stocks, models, thresholds - every setting in one place
-  graph.py             LangGraph pipeline wiring
-  state.py, schemas.py shared pipeline state and structured-output models
-  nodes/               pipeline steps: classify, retrieve (direct / HyDE / multi-hop), rerank,
-                       confidence gate, generate, grounding check, format
-  ingestion/           PDF loading with ticker/type metadata, chunking, index building
-  market/              Yahoo Finance fetch + cache, ratios, technical indicators, news
-  report.py            research report generation
-backend/api.py         FastAPI endpoints; also serves the web UI
-ui/web/                Chat, Dashboard and Report tabs (HTML, CSS, JavaScript, Plotly)
-data/raw_pdfs/         company filings, one folder per ticker
-main.py                builds the graph; runs sample questions from the command line
+```bash
+pytest tests/test_market.py -q
 ```
+
+Offline tests for the ratio and technical-indicator maths, using synthetic statements with hand-checked expected values (ROE on average equity, ROCE, TTM P/E, YoY/QoQ quarter mapping, Indian FY labels, RSI bounds).
 
 ---
 
